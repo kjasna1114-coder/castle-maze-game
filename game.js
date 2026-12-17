@@ -5099,7 +5099,26 @@ function dispatchGameKey(type, key, code, keyCode) {
   document.dispatchEvent(new KeyboardEvent(type, opts));
 }
 
-// 一般按鍵（方向鍵 WASD、跳躍 Space、互動 KeyE、手電筒 KeyT、大絕 KeyQ）：按住持續、放開才釋放
+// 1. 補回「換角」按鈕（#btn-character）
+const mobileCharacterBtn = document.getElementById('btn-character');
+const mobileCharModal =
+  document.getElementById('characterModal') ||
+  document.getElementById('roleModal');
+
+if (mobileCharacterBtn) {
+  mobileCharacterBtn.addEventListener('click', () => {
+    dispatchGameKey('keydown', 'c', 'KeyC', 67);
+    setTimeout(() => dispatchGameKey('keyup', 'c', 'KeyC', 67), 60);
+    if (mobileCharModal) {
+      mobileCharModal.classList.remove('hidden');
+      if (getComputedStyle(mobileCharModal).display === 'none') {
+        mobileCharModal.style.display = '';
+      }
+    }
+  });
+}
+
+// 2. 一般按鍵（方向鍵、跳躍、互動 E、手電筒 T、大絕 Q）：按住持續、放開釋放
 document.querySelectorAll('.ctrl-btn[data-key]').forEach((btn) => {
   const key = btn.dataset.key;
   const code = btn.dataset.code || '';
@@ -5134,12 +5153,21 @@ document.querySelectorAll('.ctrl-btn[data-key]').forEach((btn) => {
       } catch (_) {}
     }
     dispatchGameKey('keydown', key, code, keyCode);
+    if (code === 'KeyT') {
+      dispatchGameKey('keydown', 'T', 'KeyT', 84);
+      if (typeof window.toggleFlashlight === 'function') {
+        window.toggleFlashlight();
+      }
+    }
   };
 
   const releaseKey = (e) => {
     if (!isPressed) return;
     isPressed = false;
     dispatchGameKey('keyup', key, code, keyCode);
+    if (code === 'KeyT') {
+      dispatchGameKey('keyup', 'T', 'KeyT', 84);
+    }
     if (btn.releasePointerCapture && e && e.pointerId !== undefined) {
       try {
         btn.releasePointerCapture(e.pointerId);
@@ -5153,7 +5181,7 @@ document.querySelectorAll('.ctrl-btn[data-key]').forEach((btn) => {
   btn.addEventListener('lostpointercapture', releaseKey);
 });
 
-// 攻擊按鈕：按住觸發 Shift（與常見攻擊鍵/函式），放開才釋放
+// 3. 攻擊按鈕（#btn-attack）
 const mobileAttackBtn = document.getElementById('btn-attack');
 if (mobileAttackBtn) {
   let attackHeld = false;
@@ -5168,6 +5196,7 @@ if (mobileAttackBtn) {
       } catch (_) {}
     }
     dispatchGameKey('keydown', 'Shift', 'ShiftLeft', 16);
+    dispatchGameKey('keydown', ' ', 'Space', 32);
     if (typeof window.attack === 'function') {
       window.attack();
     }
@@ -5177,6 +5206,7 @@ if (mobileAttackBtn) {
     if (!attackHeld) return;
     attackHeld = false;
     dispatchGameKey('keyup', 'Shift', 'ShiftLeft', 16);
+    dispatchGameKey('keyup', ' ', 'Space', 32);
     if (mobileAttackBtn.releasePointerCapture && e && e.pointerId !== undefined) {
       try {
         mobileAttackBtn.releasePointerCapture(e.pointerId);
