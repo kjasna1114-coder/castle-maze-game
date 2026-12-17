@@ -436,3 +436,86 @@ input[type="text"]:focus {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+/* 桌機預設隱藏手機虛擬按鍵 */
+#mobile-controls {
+  display: none;
+}
+
+/* 手機與窄螢幕（寬度 768px 以下）防重疊排版 */
+@media (max-width: 768px) {
+  html, body {
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  /* 若你的左右面板有 class 或 id，可依實際名稱套用以下規則：
+     例如左側說明面板、右側全服即時留言板 */
+  .hud-left,
+  .chat-panel,
+  #chat-panel,
+  #info-panel {
+    max-width: 44vw;
+    max-height: 28vh;
+    font-size: 11px;
+    overflow-y: auto;
+  }
+
+  /* 如果報告展示時希望手機一進來先專心看角色與操作，可直接收合佔空間的面板 */
+  .chat-panel,
+  #chat-panel {
+    display: none;
+  }
+
+  #mobile-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 14px;
+    z-index: 9999;
+    pointer-events: none;
+  }
+
+  .dpad,
+  .action-pad {
+    pointer-events: auto;
+  }
+
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 52px);
+    gap: 6px;
+  }
+
+  .dpad-up    { grid-column: 2; grid-row: 1; }
+  .dpad-left  { grid-column: 1; grid-row: 2; }
+  .dpad-right { grid-column: 3; grid-row: 2; }
+  .dpad-down  { grid-column: 2; grid-row: 3; }
+
+  .action-pad {
+    display: grid;
+    grid-template-columns: repeat(2, 68px);
+    gap: 8px;
+  }
+
+  .ctrl-btn {
+    min-height: 46px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 12px;
+    background: rgba(18, 22, 38, 0.78);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .ctrl-btn:active {
+    background: rgba(88, 130, 255, 0.85);
+    transform: scale(0.96);
+  }
+}

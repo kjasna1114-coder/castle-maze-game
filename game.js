@@ -5035,3 +5035,43 @@ window.addEventListener("resize", () => {
   buildCastleLobby();
   animate();
 })();
+function setupMobileControls() {
+  const buttons = document.querySelectorAll('#mobile-controls .ctrl-btn');
+  if (!buttons.length) return;
+
+  function emitKey(type, btn) {
+    const key = btn.dataset.key || '';
+    const code = btn.dataset.code || '';
+    const eventInit = {
+      key,
+      code,
+      bubbles: true,
+      cancelable: true
+    };
+    window.dispatchEvent(new KeyboardEvent(type, eventInit));
+    document.dispatchEvent(new KeyboardEvent(type, eventInit));
+  }
+
+  buttons.forEach((btn) => {
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      btn.setPointerCapture?.(e.pointerId);
+      emitKey('keydown', btn);
+    });
+
+    const release = (e) => {
+      e.preventDefault();
+      emitKey('keyup', btn);
+    };
+
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('pointerleave', release);
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', setupMobileControls);
+} else {
+  setupMobileControls();
+}

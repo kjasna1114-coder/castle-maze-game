@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>星穹皇家城堡＆多維奇幻探索</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -264,6 +264,21 @@
     }
   </script>
 </head>
+<div id="mobile-controls" aria-label="手機觸控操作">
+  <div class="dpad">
+    <button type="button" class="ctrl-btn dpad-up" data-key="w" data-code="KeyW">▲</button>
+    <button type="button" class="ctrl-btn dpad-left" data-key="a" data-code="KeyA">◀</button>
+    <button type="button" class="ctrl-btn dpad-right" data-key="d" data-code="KeyD">▶</button>
+    <button type="button" class="ctrl-btn dpad-down" data-key="s" data-code="KeyS">▼</button>
+  </div>
+
+  <div class="action-pad">
+    <button type="button" class="ctrl-btn" data-key=" " data-code="Space">跳躍</button>
+    <button type="button" class="ctrl-btn" data-key="e" data-code="KeyE">互動 [E]</button>
+    <button type="button" class="ctrl-btn" data-key="t" data-code="KeyT">手電筒 [T]</button>
+    <button type="button" class="ctrl-btn" data-key="q" data-code="KeyQ">大絕 [Q]</button>
+  </div>
+</div>
 <body>
   <div id="canvasContainer"></div>
 
