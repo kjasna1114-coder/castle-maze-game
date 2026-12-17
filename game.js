@@ -5099,75 +5099,39 @@ function dispatchGameKey(type, key, code, keyCode) {
   document.dispatchEvent(new KeyboardEvent(type, opts));
 }
 
-// 手電筒視覺效果：在畫面上切換一道手電筒光暈層（不擋點擊）
-let mobileFlashlightActive = false;
-function triggerMobileFlashlightEffect() {
-  mobileFlashlightActive = !mobileFlashlightActive;
+// 移除先前可能留下的假手電筒光暈層
+const oldBeam = document.getElementById('mobile-flashlight-beam');
+if (oldBeam) oldBeam.remove();
 
-  let beam = document.getElementById('mobile-flashlight-beam');
-  if (!beam) {
-    beam = document.createElement('div');
-    beam.id = 'mobile-flashlight-beam';
-    beam.style.cssText = [
-      'position:fixed',
-      'inset:0',
-      'pointer-events:none',
-      'z-index:20',
-      'opacity:0',
-      'transition:opacity 0.18s ease',
-      'background:radial-gradient(circle at 50% 45%, rgba(254,249,195,0.28) 0%, rgba(253,224,71,0.12) 22%, rgba(2,6,23,0.42) 68%)'
-    ].join(';');
-    document.body.appendChild(beam);
-  }
-
-  beam.style.opacity = mobileFlashlightActive ? '1' : '0';
-
-  const pill = document.getElementById('flashlightStatPill');
-  if (pill) {
-    pill.textContent = mobileFlashlightActive
-      ? '🔦 手電筒 [T]: 開啟'
-      : '🔦 手電筒 [T]: 關閉';
-  }
-
-  if (typeof window.toggleFlashlight === 'function') {
-    window.toggleFlashlight();
-  }
-}
-
-// 攻擊視覺效果：在畫面中央產生一道揮擊/衝擊波特效（不擋點擊）
+// 攻擊視覺效果（不擋點擊，也不干擾跳躍）
 function triggerMobileAttackEffect() {
   const slash = document.createElement('div');
   slash.style.cssText = [
     'position:fixed',
     'left:50%',
     'top:50%',
-    'width:150px',
-    'height:150px',
-    'margin-left:-75px',
-    'margin-top:-75px',
+    'width:140px',
+    'height:140px',
+    'margin-left:-70px',
+    'margin-top:-70px',
     'border-radius:999px',
     'pointer-events:none',
     'z-index:25',
-    'border:3px solid rgba(56,189,248,0.9)',
-    'box-shadow:0 0 24px rgba(56,189,248,0.75), inset 0 0 18px rgba(253,224,71,0.45)',
-    'transform:scale(0.35)',
+    'border:3px solid rgba(56,189,248,0.85)',
+    'transform:scale(0.4)',
     'opacity:1',
-    'transition:transform 0.22s ease-out, opacity 0.24s ease-out'
+    'transition:transform 0.2s ease-out, opacity 0.22s ease-out'
   ].join(';');
   document.body.appendChild(slash);
 
   requestAnimationFrame(() => {
-    slash.style.transform = 'scale(1.35)';
+    slash.style.transform = 'scale(1.25)';
     slash.style.opacity = '0';
   });
 
   setTimeout(() => {
     slash.remove();
-  }, 260);
-
-  if (typeof window.attack === 'function') {
-    window.attack();
-  }
+  }, 240);
 }
 
 // 1. 「換角」按鈕（#btn-character）
@@ -5224,19 +5188,12 @@ document.querySelectorAll('.ctrl-btn[data-key]').forEach((btn) => {
       } catch (_) {}
     }
     dispatchGameKey('keydown', key, code, keyCode);
-    if (code === 'KeyT') {
-      dispatchGameKey('keydown', 'T', 'KeyT', 84);
-      triggerMobileFlashlightEffect();
-    }
   };
 
   const releaseKey = (e) => {
     if (!isPressed) return;
     isPressed = false;
     dispatchGameKey('keyup', key, code, keyCode);
-    if (code === 'KeyT') {
-      dispatchGameKey('keyup', 'T', 'KeyT', 84);
-    }
     if (btn.releasePointerCapture && e && e.pointerId !== undefined) {
       try {
         btn.releasePointerCapture(e.pointerId);
@@ -5250,7 +5207,7 @@ document.querySelectorAll('.ctrl-btn[data-key]').forEach((btn) => {
   btn.addEventListener('lostpointercapture', releaseKey);
 });
 
-// 3. 攻擊按鈕（#btn-attack）：不再送出空白鍵，改送 Shift + 攻擊光波特效
+// 3. 攻擊按鈕（#btn-attack）
 const mobileAttackBtn = document.getElementById('btn-attack');
 if (mobileAttackBtn) {
   let attackHeld = false;
