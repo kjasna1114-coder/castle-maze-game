@@ -442,6 +442,7 @@ input[type="text"]:focus {
 }
 
 /* 手機與窄螢幕（寬度 768px 以下）防重疊排版 */
+/* 手機與窄螢幕（寬度 768px 以下）防重疊排版 */
 @media (max-width: 768px) {
   #leftPanel {
     max-width: 44vw !important;
@@ -454,10 +455,6 @@ input[type="text"]:focus {
     display: none !important;
   }
 
-  #mobile-controls {
-    display: flex !important;
-  }
-}
   #mobile-controls {
     display: flex;
     justify-content: space-between;
@@ -474,7 +471,7 @@ input[type="text"]:focus {
   .action-pad {
     pointer-events: auto;
   }
-
+}
   .dpad {
     display: grid;
     grid-template-columns: repeat(3, 52px);
