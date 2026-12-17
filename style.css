@@ -455,6 +455,31 @@ input[type="text"]:focus {
     display: none !important;
   }
 
+  #rightPanel.mobile-open {
+    display: flex !important;
+    position: fixed !important;
+    top: 64px !important;
+    right: 8px !important;
+    width: 82vw !important;
+    max-height: 58vh !important;
+    z-index: 9998 !important;
+  }
+
+  #emojiDock {
+    bottom: 135px !important;
+    z-index: 9500 !important;
+  }
+
+  #mobile-toggle-chat {
+    display: inline-block !important;
+    position: fixed !important;
+    top: 56px !important;
+    right: 10px !important;
+    z-index: 9999 !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+  }
+
   #mobile-controls {
     display: flex;
     justify-content: space-between;

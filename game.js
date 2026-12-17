@@ -5075,3 +5075,61 @@ if (document.readyState === 'loading') {
 } else {
   setupMobileControls();
 }
+// 手機版：留言板開關（#mobile-toggle-chat <-> #rightPanel）
+const mobileChatToggleBtn = document.getElementById('mobile-toggle-chat');
+const mobileRightPanelEl = document.getElementById('rightPanel');
+if (mobileChatToggleBtn && mobileRightPanelEl) {
+  mobileChatToggleBtn.addEventListener('click', () => {
+    mobileRightPanelEl.classList.toggle('mobile-open');
+  });
+}
+
+// 輔助函式：派發鍵盤事件，相容一般 keydown / keyup 監聽
+function dispatchGameKey(type, key, code, keyCode) {
+  const opts = {
+    key,
+    code,
+    keyCode,
+    which: keyCode,
+    bubbles: true,
+    cancelable: true
+  };
+  window.dispatchEvent(new KeyboardEvent(type, opts));
+  document.dispatchEvent(new KeyboardEvent(type, opts));
+}
+
+// 手機版：換角按鈕（#btn-character -> 觸發 C 鍵，若存在角色視窗也一併打開）
+const mobileCharacterBtn = document.getElementById('btn-character');
+if (mobileCharacterBtn) {
+  mobileCharacterBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    dispatchGameKey('keydown', 'c', 'KeyC', 67);
+    setTimeout(() => dispatchGameKey('keyup', 'c', 'KeyC', 67), 60);
+
+    const charModal =
+      document.getElementById('characterModal') ||
+      document.getElementById('roleModal');
+    if (charModal) {
+      charModal.classList.remove('hidden');
+      charModal.style.display = 'flex';
+    }
+  });
+}
+
+// 手機版：攻擊按鈕（#btn-attack -> 按住觸發 Shift 衝刺/攻擊，放開釋放）
+const mobileAttackBtn = document.getElementById('btn-attack');
+if (mobileAttackBtn) {
+  const pressAttack = (e) => {
+    e.preventDefault();
+    dispatchGameKey('keydown', 'Shift', 'ShiftLeft', 16);
+  };
+  const releaseAttack = (e) => {
+    e.preventDefault();
+    dispatchGameKey('keyup', 'Shift', 'ShiftLeft', 16);
+  };
+
+  mobileAttackBtn.addEventListener('pointerdown', pressAttack);
+  mobileAttackBtn.addEventListener('pointerup', releaseAttack);
+  mobileAttackBtn.addEventListener('pointercancel', releaseAttack);
+  mobileAttackBtn.addEventListener('pointerleave', releaseAttack);
+}
