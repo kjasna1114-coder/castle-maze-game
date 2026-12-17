@@ -444,14 +444,18 @@ input[type="text"]:focus {
 /* 手機與窄螢幕（寬度 768px 以下）防重疊排版 */
 @media (max-width: 768px) {
   #leftPanel {
-    max-width: 44vw;
-    max-height: 26vh;
-    font-size: 11px;
-    overflow-y: auto;
+    max-width: 44vw !important;
+    max-height: 26vh !important;
+    font-size: 11px !important;
+    overflow-y: auto !important;
   }
 
   #rightPanel {
-    display: none;
+    display: none !important;
+  }
+
+  #mobile-controls {
+    display: flex !important;
   }
 }
   #mobile-controls {
