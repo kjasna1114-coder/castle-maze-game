@@ -5099,90 +5099,41 @@ function dispatchGameKey(type, key, code, keyCode) {
   document.dispatchEvent(new KeyboardEvent(type, opts));
 }
 
-// 手機版：換角按鈕（交由原本 C 鍵 / 視窗邏輯控制，並同步 body.modal-open）
 const mobileCharacterBtn = document.getElementById('btn-character');
 const mobileCharModal =
   document.getElementById('characterModal') ||
   document.getElementById('roleModal');
 
-function syncMobileModalState() {
-  if (!mobileCharModal) return;
-  const isOpen =
-    !mobileCharModal.classList.contains('hidden') &&
-    getComputedStyle(mobileCharModal).display !== 'none';
-  document.body.classList.toggle('modal-open', isOpen);
-}
-
 if (mobileCharacterBtn) {
-  mobileCharacterBtn.addEventListener('click', (e) => {
-    e.preventDefault();
+  mobileCharacterBtn.addEventListener('click', () => {
     dispatchGameKey('keydown', 'c', 'KeyC', 67);
     setTimeout(() => dispatchGameKey('keyup', 'c', 'KeyC', 67), 60);
-
     if (mobileCharModal) {
       mobileCharModal.classList.remove('hidden');
-      if (getComputedStyle(mobileCharModal).display === 'none') {
-        mobileCharModal.style.display = '';
-      }
     }
-    setTimeout(syncMobileModalState, 50);
   });
 }
 
-if (mobileCharModal) {
-  const modalObserver = new MutationObserver(syncMobileModalState);
-  modalObserver.observe(mobileCharModal, {
-    attributes: true,
-    attributeFilter: ['class', 'style']
-  });
-}
-
-// 手機版：攻擊按鈕（先觸發 Shift；若你的攻擊是其他鍵或函式，貼出對應片段即可精準對接）
 const mobileAttackBtn = document.getElementById('btn-attack');
 if (mobileAttackBtn) {
-  const pressAttack = (e) => {
-    e.preventDefault();
+  mobileAttackBtn.addEventListener('pointerdown', () => {
     dispatchGameKey('keydown', 'Shift', 'ShiftLeft', 16);
     if (typeof window.attack === 'function') {
       window.attack();
     }
-  };
-  const releaseAttack = (e) => {
-    e.preventDefault();
+  });
+  mobileAttackBtn.addEventListener('pointerup', () => {
     dispatchGameKey('keyup', 'Shift', 'ShiftLeft', 16);
-  };
-
-  mobileAttackBtn.addEventListener('pointerdown', pressAttack);
-  mobileAttackBtn.addEventListener('pointerup', releaseAttack);
-  mobileAttackBtn.addEventListener('pointercancel', releaseAttack);
-  mobileAttackBtn.addEventListener('pointerleave', releaseAttack);
+  });
 }
+
 document.querySelectorAll('.ctrl-btn[data-key]').forEach((btn) => {
   const key = btn.dataset.key;
   const code = btn.dataset.code || '';
   const keyCode = code === 'Space' ? 32 : key.toUpperCase().charCodeAt(0);
 
-  const sendKey = (type) => {
-    const evt = new KeyboardEvent(type, {
-      key,
-      code,
-      keyCode,
-      which: keyCode,
-      bubbles: true,
-      cancelable: true
-    });
-    window.dispatchEvent(evt);
-    document.dispatchEvent(evt);
-  };
-
-  btn.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    sendKey('keydown');
+  btn.addEventListener('pointerdown', () => {
+    dispatchGameKey('keydown', key, code, keyCode);
+    setTimeout(() => dispatchGameKey('keyup', key, code, keyCode), 80);
   });
-  btn.addEventListener('pointerup', (e) => {
-    e.preventDefault();
-    setTimeout(() => sendKey('keyup'), 80);
-  });
-  btn.addEventListener('pointercancel', () => sendKey('keyup'));
-  btn.addEventListener('pointerleave', () => sendKey('keyup'));
 });
