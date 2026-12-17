@@ -443,29 +443,17 @@ input[type="text"]:focus {
 
 /* 手機與窄螢幕（寬度 768px 以下）防重疊排版 */
 @media (max-width: 768px) {
-  html, body {
-    overflow: hidden;
-    touch-action: none;
-  }
-
-  /* 若你的左右面板有 class 或 id，可依實際名稱套用以下規則：
-     例如左側說明面板、右側全服即時留言板 */
-  .hud-left,
-  .chat-panel,
-  #chat-panel,
-  #info-panel {
+  #leftPanel {
     max-width: 44vw;
-    max-height: 28vh;
+    max-height: 26vh;
     font-size: 11px;
     overflow-y: auto;
   }
 
-  /* 如果報告展示時希望手機一進來先專心看角色與操作，可直接收合佔空間的面板 */
-  .chat-panel,
-  #chat-panel {
+  #rightPanel {
     display: none;
   }
-
+}
   #mobile-controls {
     display: flex;
     justify-content: space-between;
@@ -518,4 +506,3 @@ input[type="text"]:focus {
     background: rgba(88, 130, 255, 0.85);
     transform: scale(0.96);
   }
-}
