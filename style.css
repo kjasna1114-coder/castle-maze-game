@@ -444,6 +444,11 @@ input[type="text"]:focus {
 /* 手機與窄螢幕（寬度 768px 以下）防重疊排版 */
 /* 手機與窄螢幕（寬度 768px 以下）防重疊排版 */
 @media (max-width: 768px) {
+  body.modal-open #mobile-controls,
+  body.modal-open #emojiDock,
+  body.modal-open #mobile-toggle-chat {
+    display: none !important;
+}
   #leftPanel {
     max-width: 44vw !important;
     max-height: 26vh !important;
@@ -496,7 +501,6 @@ input[type="text"]:focus {
   .action-pad {
     pointer-events: auto;
   }
-}
   .dpad {
     display: grid;
     grid-template-columns: repeat(3, 52px);
@@ -531,4 +535,5 @@ input[type="text"]:focus {
   .ctrl-btn:active {
     background: rgba(88, 130, 255, 0.85);
     transform: scale(0.96);
+  }
   }
