@@ -5035,9 +5035,7 @@ window.addEventListener("resize", () => {
   buildCastleLobby();
   animate();
 })();
-// ==========================================
-// 手機版觸控控制（完整對接 ES Module 內部邏輯）
-// ==========================================
+// 1. 換角按鈕（#btn-character）：不再卡換裝台距離，直接開角色選單
 // ==========================================
 // 手機版觸控控制（修正換角、手電筒、補血室傳送）
 // ==========================================
@@ -5078,23 +5076,74 @@ function dispatchGameKey(type, key, code, keyCode) {
   document.dispatchEvent(new KeyboardEvent(type, opts));
 }
 
-// 1. 換角按鈕（#btn-character）：不再卡換裝台距離，直接開角色選單
+// 1. 換角按鈕（#btn-character）：開窗＋遊戲中直接套用新角色並關閉
 const mobileCharacterBtn = document.getElementById("btn-character");
 const mobileCharModal =
   document.getElementById("characterModal") ||
   document.getElementById("roleModal");
+const enterLobbyBtnEl = document.getElementById("enterLobbyBtn");
+const mobileControlsEl = document.getElementById("mobile-controls");
+const emojiDockEl = document.getElementById("emojiDock");
 
-if (mobileCharacterBtn) {
+let isSwitchingRoleInGame = false;
+
+function setMobileHudForModal(isOpen) {
+  if (mobileControlsEl) {
+    mobileControlsEl.style.zIndex = isOpen ? "10" : "";
+    mobileControlsEl.style.pointerEvents = isOpen ? "none" : "";
+  }
+  if (emojiDockEl) {
+    emojiDockEl.style.zIndex = isOpen ? "10" : "";
+    emojiDockEl.style.pointerEvents = isOpen ? "none" : "";
+  }
+}
+
+function closeRoleModalAndApply() {
+  if (!mobileCharModal) return;
+
+  const inputName = document.getElementById("nicknameInput")?.value?.trim();
+  if (inputName) playerName = inputName;
+
+  mobileCharModal.classList.add("hidden");
+  mobileCharModal.style.display = "none";
+  mobileCharModal.style.zIndex = "";
+  mobileCharModal.style.pointerEvents = "";
+  setMobileHudForModal(false);
+
+  if (typeof applyRoleSwitch === "function") {
+    applyRoleSwitch(selectedRoleIdx);
+  }
+  if (typeof updatePlayerHpUI === "function") updatePlayerHpUI();
+  if (typeof updateFlashlightHUD === "function") updateFlashlightHUD();
+  if (typeof syncMyPresence === "function") syncMyPresence();
+
+  isSwitchingRoleInGame = false;
+}
+
+if (mobileCharacterBtn && mobileCharModal) {
   mobileCharacterBtn.addEventListener("click", (e) => {
     e.preventDefault();
-    if (typeof handleSwitchCharacterKeyC === "function" && currentMode === "lobby") {
-      handleSwitchCharacterKeyC();
-    }
-    if (mobileCharModal) {
-      mobileCharModal.classList.remove("hidden");
-      mobileCharModal.style.display = "flex";
-    }
+    isSwitchingRoleInGame = true;
+    mobileCharModal.classList.remove("hidden");
+    mobileCharModal.style.display = "flex";
+    mobileCharModal.style.zIndex = "99999";
+    mobileCharModal.style.pointerEvents = "auto";
+    setMobileHudForModal(true);
   });
+}
+
+if (enterLobbyBtnEl && mobileCharModal) {
+  const onConfirmRole = (e) => {
+    if (!gameStarted && !isSwitchingRoleInGame) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof e.stopImmediatePropagation === "function") {
+      e.stopImmediatePropagation();
+    }
+    closeRoleModalAndApply();
+  };
+
+  enterLobbyBtnEl.addEventListener("click", onConfirmRole, true);
 }
 
 // 輔助：手電筒切換（與電腦版 KeyT 相同電量判斷與 HUD）
