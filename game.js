@@ -5038,6 +5038,22 @@ window.addEventListener("resize", () => {
 // ==========================================
 // 手機版觸控控制（完整對接 ES Module 內部邏輯）
 // ==========================================
+// ==========================================
+// 手機版觸控控制（修正換角、手電筒、補血室傳送）
+// ==========================================
+if (typeof triggerWeaponAttack === "function") {
+  window.triggerWeaponAttack = triggerWeaponAttack;
+}
+if (typeof triggerUltimateSkill === "function") {
+  window.triggerUltimateSkill = triggerUltimateSkill;
+}
+if (typeof setFlashlightState === "function") {
+  window.setFlashlightState = setFlashlightState;
+}
+if (typeof handleInteractKeyE === "function") {
+  window.handleInteractKeyE = handleInteractKeyE;
+}
+
 const mobileChatToggleBtn = document.getElementById("mobile-toggle-chat");
 const mobileRightPanelEl = document.getElementById("rightPanel");
 if (mobileChatToggleBtn && mobileRightPanelEl) {
@@ -5062,7 +5078,7 @@ function dispatchGameKey(type, key, code, keyCode) {
   document.dispatchEvent(new KeyboardEvent(type, opts));
 }
 
-// 1. 換角按鈕（#btn-character）
+// 1. 換角按鈕（#btn-character）：不再卡換裝台距離，直接開角色選單
 const mobileCharacterBtn = document.getElementById("btn-character");
 const mobileCharModal =
   document.getElementById("characterModal") ||
@@ -5071,19 +5087,86 @@ const mobileCharModal =
 if (mobileCharacterBtn) {
   mobileCharacterBtn.addEventListener("click", (e) => {
     e.preventDefault();
-    if (typeof handleSwitchCharacterKeyC === "function") {
+    if (typeof handleSwitchCharacterKeyC === "function" && currentMode === "lobby") {
       handleSwitchCharacterKeyC();
     }
-    if (mobileCharModal && currentMode === "lobby" && lobbyWardrobeZone) {
-      const dist = Math.hypot(
-        playerGroup.position.x - lobbyWardrobeZone.x,
-        playerGroup.position.z - lobbyWardrobeZone.z
-      );
-      if (dist <= lobbyWardrobeZone.radius) {
-        mobileCharModal.classList.remove("hidden");
-      }
+    if (mobileCharModal) {
+      mobileCharModal.classList.remove("hidden");
+      mobileCharModal.style.display = "flex";
     }
   });
+}
+
+// 輔助：手電筒切換（與電腦版 KeyT 相同電量判斷與 HUD）
+function toggleMobileFlashlight() {
+  if (!gameStarted || isDead || hasWon) return;
+  const box = document.getElementById("nearbyRuneBox");
+  if (typeof flashlightBattery === "number" && flashlightBattery <= 0) {
+    if (box) {
+      box.innerHTML = `<strong style="color:#ef4444;">🪫 手電筒電量已耗盡 (0%)！</strong><p>目前無法開啟手電筒。</p>`;
+    }
+    return;
+  }
+  if (typeof setFlashlightState === "function") {
+    setFlashlightState(!flashlightOn);
+  }
+  if (box) {
+    box.innerHTML = flashlightOn
+      ? `<strong style="color:#fde047;">🔦 已開啟手電筒</strong><p>剩餘電量 ${Math.round(flashlightBattery)}%，再按一次可關閉省電！</p>`
+      : `<strong style="color:#94a3b8;">🔦 已關閉手電筒</strong><p>已停止消耗電池電量。</p>`;
+  }
+}
+
+// 輔助：迷宮補血領域傳送（放寬半徑 + 重置 used 旗標）
+function tryMobileHealRoomTeleport() {
+  if (currentMode !== "world" || typeof handleInteractKeyE !== "function") return false;
+  const box = document.getElementById("nearbyRuneBox");
+
+  if (selectedMapIdx === 0 && christmasHealRoomZone) {
+    const px = playerGroup.position.x;
+    const pz = playerGroup.position.z;
+    const dRoom = Math.hypot(px - christmasHealRoomZone.x, pz - christmasHealRoomZone.z);
+    if (dRoom <= christmasHealRoomZone.exitRadius + 4.5) {
+      playerGroup.position.set(spawnPos.x, 0, spawnPos.z);
+      spawnJumpShockwave(playerGroup.position, 0x38bdf8);
+      return true;
+    }
+    for (const ht of christmasHealTrees) {
+      if (Math.hypot(px - ht.x, pz - ht.z) <= ht.interactRadius + 2.2) {
+        ht.unlocked = true;
+        christmasHealRoomZone.used = false;
+        playerGroup.position.set(christmasHealRoomZone.x, 0, christmasHealRoomZone.z);
+        spawnJumpShockwave(playerGroup.position, 0x34d399);
+        if (box) {
+          box.innerHTML = `<strong style="color:#34d399;">✨ 已傳送進聖誕補血房間！</strong><p>正在恢復生命值，再按一次 [E] 可離開。</p>`;
+        }
+        return true;
+      }
+    }
+  }
+
+  if ((selectedMapIdx === 1 || selectedMapIdx === 2) && themeHealRoomZone) {
+    const px = playerGroup.position.x;
+    const pz = playerGroup.position.z;
+    const dRoom = Math.hypot(px - themeHealRoomZone.x, pz - themeHealRoomZone.z);
+    if (dRoom <= themeHealRoomZone.exitRadius + 4.5) {
+      playerGroup.position.set(spawnPos.x, 0, spawnPos.z);
+      spawnJumpShockwave(playerGroup.position, 0x38bdf8);
+      return true;
+    }
+    for (const ent of themeSecretEntrances) {
+      if (Math.hypot(px - ent.x, pz - ent.z) <= ent.radius + 2.2) {
+        themeHealRoomZone.used = false;
+        playerGroup.position.set(ent.roomX, 0, ent.roomZ);
+        spawnJumpShockwave(playerGroup.position, selectedMapIdx === 1 ? 0xf43f5e : 0x34d399);
+        if (box) {
+          box.innerHTML = `<strong style="color:#34d399;">✨ 已傳送進隱藏補血室！</strong><p>正在恢復生命值，再按一次 [E] 可離開。</p>`;
+        }
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 // 2. 一般按鍵（方向鍵、跳躍 Space、互動 E、手電筒 T、大絕 Q）
@@ -5121,16 +5204,21 @@ document.querySelectorAll(".ctrl-btn[data-key]").forEach((btn) => {
       } catch (_) {}
     }
 
-    // 手電筒 [T]：直接走電腦版同一套 KeyT 邏輯（含電量檢查與 HUD 更新）
     if (code === "KeyT") {
-      dispatchGameKey("keydown", "t", "KeyT", 84);
+      toggleMobileFlashlight();
       return;
     }
 
-    // 大絕 [Q]：直接呼叫電腦版大絕
+    if (code === "KeyE") {
+      if (!tryMobileHealRoomTeleport() && typeof handleInteractKeyE === "function") {
+        handleInteractKeyE();
+      }
+      return;
+    }
+
     if (code === "KeyQ") {
-      if (typeof triggerUltimateSkill === "function") {
-        triggerUltimateSkill();
+      if (typeof window.triggerUltimateSkill === "function") {
+        window.triggerUltimateSkill();
       }
       return;
     }
@@ -5141,7 +5229,7 @@ document.querySelectorAll(".ctrl-btn[data-key]").forEach((btn) => {
   const releaseKey = (e) => {
     if (!isPressed) return;
     isPressed = false;
-    if (code !== "KeyT" && code !== "KeyQ") {
+    if (code !== "KeyT" && code !== "KeyQ" && code !== "KeyE") {
       dispatchGameKey("keyup", key, code, keyCode);
     }
     if (btn.releasePointerCapture && e && e.pointerId !== undefined) {
@@ -5157,13 +5245,13 @@ document.querySelectorAll(".ctrl-btn[data-key]").forEach((btn) => {
   btn.addEventListener("lostpointercapture", releaseKey);
 });
 
-// 3. 攻擊按鈕（#btn-attack）：直接呼叫電腦版揮武與刀光判定
+// 3. 攻擊按鈕（#btn-attack）
 const mobileAttackBtn = document.getElementById("btn-attack");
 if (mobileAttackBtn) {
   mobileAttackBtn.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    if (typeof triggerWeaponAttack === "function") {
-      triggerWeaponAttack();
+    if (typeof window.triggerWeaponAttack === "function") {
+      window.triggerWeaponAttack();
     }
   });
 }
