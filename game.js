@@ -5035,57 +5035,20 @@ window.addEventListener("resize", () => {
   buildCastleLobby();
   animate();
 })();
-function setupMobileControls() {
-  const buttons = document.querySelectorAll('#mobile-controls .ctrl-btn');
-  if (!buttons.length) return;
-
-  function emitKey(type, btn) {
-    const key = btn.dataset.key || '';
-    const code = btn.dataset.code || '';
-    const eventInit = {
-      key,
-      code,
-      bubbles: true,
-      cancelable: true
-    };
-    window.dispatchEvent(new KeyboardEvent(type, eventInit));
-    document.dispatchEvent(new KeyboardEvent(type, eventInit));
-  }
-
-  buttons.forEach((btn) => {
-    btn.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      btn.setPointerCapture?.(e.pointerId);
-      emitKey('keydown', btn);
-    });
-
-    const release = (e) => {
-      e.preventDefault();
-      emitKey('keyup', btn);
-    };
-
-    btn.addEventListener('pointerup', release);
-    btn.addEventListener('pointercancel', release);
-    btn.addEventListener('pointerleave', release);
-  });
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', setupMobileControls);
-} else {
-  setupMobileControls();
-}
-// 手機版：留言板開關（#mobile-toggle-chat <-> #rightPanel）
-const mobileChatToggleBtn = document.getElementById('mobile-toggle-chat');
-const mobileRightPanelEl = document.getElementById('rightPanel');
+// ==========================================
+// 手機版觸控控制（完整對接 ES Module 內部邏輯）
+// ==========================================
+const mobileChatToggleBtn = document.getElementById("mobile-toggle-chat");
+const mobileRightPanelEl = document.getElementById("rightPanel");
 if (mobileChatToggleBtn && mobileRightPanelEl) {
-  mobileChatToggleBtn.addEventListener('click', () => {
-    mobileRightPanelEl.classList.toggle('mobile-open');
+  mobileChatToggleBtn.addEventListener("click", () => {
+    mobileRightPanelEl.classList.toggle("mobile-open");
   });
 }
 
-// 輔助函式：派發鍵盤事件，相容一般 keydown / keyup 監聽
-// 輔助函式：派發鍵盤事件，相容一般 keydown / keyup 監聽
+const oldBeam = document.getElementById("mobile-flashlight-beam");
+if (oldBeam) oldBeam.remove();
+
 function dispatchGameKey(type, key, code, keyCode) {
   const opts = {
     key,
@@ -5099,82 +5062,52 @@ function dispatchGameKey(type, key, code, keyCode) {
   document.dispatchEvent(new KeyboardEvent(type, opts));
 }
 
-// 移除先前可能留下的假手電筒光暈層
-const oldBeam = document.getElementById('mobile-flashlight-beam');
-if (oldBeam) oldBeam.remove();
-
-// 攻擊視覺效果（不擋點擊，也不干擾跳躍）
-function triggerMobileAttackEffect() {
-  const slash = document.createElement('div');
-  slash.style.cssText = [
-    'position:fixed',
-    'left:50%',
-    'top:50%',
-    'width:140px',
-    'height:140px',
-    'margin-left:-70px',
-    'margin-top:-70px',
-    'border-radius:999px',
-    'pointer-events:none',
-    'z-index:25',
-    'border:3px solid rgba(56,189,248,0.85)',
-    'transform:scale(0.4)',
-    'opacity:1',
-    'transition:transform 0.2s ease-out, opacity 0.22s ease-out'
-  ].join(';');
-  document.body.appendChild(slash);
-
-  requestAnimationFrame(() => {
-    slash.style.transform = 'scale(1.25)';
-    slash.style.opacity = '0';
-  });
-
-  setTimeout(() => {
-    slash.remove();
-  }, 240);
-}
-
-// 1. 「換角」按鈕（#btn-character）
-const mobileCharacterBtn = document.getElementById('btn-character');
+// 1. 換角按鈕（#btn-character）
+const mobileCharacterBtn = document.getElementById("btn-character");
 const mobileCharModal =
-  document.getElementById('characterModal') ||
-  document.getElementById('roleModal');
+  document.getElementById("characterModal") ||
+  document.getElementById("roleModal");
 
 if (mobileCharacterBtn) {
-  mobileCharacterBtn.addEventListener('click', () => {
-    dispatchGameKey('keydown', 'c', 'KeyC', 67);
-    setTimeout(() => dispatchGameKey('keyup', 'c', 'KeyC', 67), 60);
-    if (mobileCharModal) {
-      mobileCharModal.classList.remove('hidden');
-      if (getComputedStyle(mobileCharModal).display === 'none') {
-        mobileCharModal.style.display = '';
+  mobileCharacterBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (typeof handleSwitchCharacterKeyC === "function") {
+      handleSwitchCharacterKeyC();
+    }
+    if (mobileCharModal && currentMode === "lobby" && lobbyWardrobeZone) {
+      const dist = Math.hypot(
+        playerGroup.position.x - lobbyWardrobeZone.x,
+        playerGroup.position.z - lobbyWardrobeZone.z
+      );
+      if (dist <= lobbyWardrobeZone.radius) {
+        mobileCharModal.classList.remove("hidden");
       }
     }
   });
 }
 
-// 2. 一般按鍵（方向鍵、跳躍、互動 E、手電筒 T、大絕 Q）：按住持續、放開釋放
-document.querySelectorAll('.ctrl-btn[data-key]').forEach((btn) => {
-  const key = btn.dataset.key;
-  const code = btn.dataset.code || '';
+// 2. 一般按鍵（方向鍵、跳躍 Space、互動 E、手電筒 T、大絕 Q）
+document.querySelectorAll(".ctrl-btn[data-key]").forEach((btn) => {
+  const key = btn.dataset.key || "";
+  const code = btn.dataset.code || "";
   const keyCode =
-    code === 'Space'
+    code === "Space"
       ? 32
-      : code === 'KeyE'
+      : code === "KeyE"
         ? 69
-        : code === 'KeyT'
+        : code === "KeyT"
           ? 84
-          : code === 'KeyQ'
+          : code === "KeyQ"
             ? 81
-            : code === 'KeyW'
+            : code === "KeyW"
               ? 87
-              : code === 'KeyA'
+              : code === "KeyA"
                 ? 65
-                : code === 'KeyS'
+                : code === "KeyS"
                   ? 83
-                  : code === 'KeyD'
+                  : code === "KeyD"
                     ? 68
-                    : key.toUpperCase().charCodeAt(0);
+                    : key ? key.toUpperCase().charCodeAt(0) : 0;
 
   let isPressed = false;
 
@@ -5187,13 +5120,30 @@ document.querySelectorAll('.ctrl-btn[data-key]').forEach((btn) => {
         btn.setPointerCapture(e.pointerId);
       } catch (_) {}
     }
-    dispatchGameKey('keydown', key, code, keyCode);
+
+    // 手電筒 [T]：直接走電腦版同一套 KeyT 邏輯（含電量檢查與 HUD 更新）
+    if (code === "KeyT") {
+      dispatchGameKey("keydown", "t", "KeyT", 84);
+      return;
+    }
+
+    // 大絕 [Q]：直接呼叫電腦版大絕
+    if (code === "KeyQ") {
+      if (typeof triggerUltimateSkill === "function") {
+        triggerUltimateSkill();
+      }
+      return;
+    }
+
+    dispatchGameKey("keydown", key, code, keyCode);
   };
 
   const releaseKey = (e) => {
     if (!isPressed) return;
     isPressed = false;
-    dispatchGameKey('keyup', key, code, keyCode);
+    if (code !== "KeyT" && code !== "KeyQ") {
+      dispatchGameKey("keyup", key, code, keyCode);
+    }
     if (btn.releasePointerCapture && e && e.pointerId !== undefined) {
       try {
         btn.releasePointerCapture(e.pointerId);
@@ -5201,43 +5151,19 @@ document.querySelectorAll('.ctrl-btn[data-key]').forEach((btn) => {
     }
   };
 
-  btn.addEventListener('pointerdown', pressKey);
-  btn.addEventListener('pointerup', releaseKey);
-  btn.addEventListener('pointercancel', releaseKey);
-  btn.addEventListener('lostpointercapture', releaseKey);
+  btn.addEventListener("pointerdown", pressKey);
+  btn.addEventListener("pointerup", releaseKey);
+  btn.addEventListener("pointercancel", releaseKey);
+  btn.addEventListener("lostpointercapture", releaseKey);
 });
 
-// 3. 攻擊按鈕（#btn-attack）
-const mobileAttackBtn = document.getElementById('btn-attack');
+// 3. 攻擊按鈕（#btn-attack）：直接呼叫電腦版揮武與刀光判定
+const mobileAttackBtn = document.getElementById("btn-attack");
 if (mobileAttackBtn) {
-  let attackHeld = false;
-
-  const pressAttack = (e) => {
+  mobileAttackBtn.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    if (attackHeld) return;
-    attackHeld = true;
-    if (mobileAttackBtn.setPointerCapture && e.pointerId !== undefined) {
-      try {
-        mobileAttackBtn.setPointerCapture(e.pointerId);
-      } catch (_) {}
+    if (typeof triggerWeaponAttack === "function") {
+      triggerWeaponAttack();
     }
-    dispatchGameKey('keydown', 'Shift', 'ShiftLeft', 16);
-    triggerMobileAttackEffect();
-  };
-
-  const releaseAttack = (e) => {
-    if (!attackHeld) return;
-    attackHeld = false;
-    dispatchGameKey('keyup', 'Shift', 'ShiftLeft', 16);
-    if (mobileAttackBtn.releasePointerCapture && e && e.pointerId !== undefined) {
-      try {
-        mobileAttackBtn.releasePointerCapture(e.pointerId);
-      } catch (_) {}
-    }
-  };
-
-  mobileAttackBtn.addEventListener('pointerdown', pressAttack);
-  mobileAttackBtn.addEventListener('pointerup', releaseAttack);
-  mobileAttackBtn.addEventListener('pointercancel', releaseAttack);
-  mobileAttackBtn.addEventListener('lostpointercapture', releaseAttack);
+  });
 }
